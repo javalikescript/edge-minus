@@ -357,16 +357,23 @@ void __cdecl MainPage::HandleEdgeMinusLog(void*, wchar_t const* value, unsigned 
 
 void __cdecl MainPage::HandleEdgeMinusStatus(void* context, wchar_t const* value, unsigned int length) {
   auto page = static_cast<MainPage*>(context);
-  if (!page || !page->statusText_) {
+  if (!page || !page->uiDispatcher_) {
     return;
   }
   const std::wstring text = value ? std::wstring(value, length) : std::wstring();
-  page->statusText_.Text(winrt::hstring(text));
-  page->statusText_.Visibility(Visibility::Visible);
+  page->uiDispatcher_.RunAsync(CoreDispatcherPriority::Normal, [page, text]() {
+    if (page->statusText_) {
+      page->statusText_.Text(winrt::hstring(text));
+      page->statusText_.Visibility(Visibility::Visible);
+    }
+  });
 }
 
 MainPage::MainPage(winrt::hstring const& initialUrl) {
   log::Write(L"main: building UI");
+  if (auto window = CoreWindow::GetForCurrentThread()) {
+    uiDispatcher_ = window.Dispatcher();
+  }
   InstallEdgeMinusBridge();
   BuildUi();
   WireEvents();

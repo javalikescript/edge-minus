@@ -77,6 +77,7 @@ class MainPage {
   winrt::Windows::UI::Xaml::Controls::TextBlock errorTitle_{nullptr};
   winrt::Windows::UI::Xaml::Controls::TextBlock errorText_{nullptr};
   winrt::Windows::UI::Xaml::Controls::TextBlock statusText_{nullptr};
+  winrt::Windows::UI::Core::CoreDispatcher uiDispatcher_{nullptr};
   winrt::Windows::UI::Xaml::Controls::Border settingsPanel_{nullptr};
   winrt::Windows::UI::Xaml::Controls::TextBox searchBox_{nullptr};
   winrt::Windows::UI::Xaml::Controls::TextBox homeBox_{nullptr};

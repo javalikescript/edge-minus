@@ -24,8 +24,7 @@ std::wstring PinnedUrlFromArguments(winrt::hstring const& arguments) {
 
 }  // namespace
 
-struct App
-    : ApplicationT<App, winrt::Windows::UI::Xaml::Markup::IXamlMetadataProvider> {
+struct App : ApplicationT<App, winrt::Windows::UI::Xaml::Markup::IXamlMetadataProvider> {
   std::shared_ptr<MainPage> page_;
 
   App() {
@@ -34,10 +33,19 @@ struct App
       auto values = ApplicationData::Current().LocalSettings().Values();
       auto value = values.TryLookup(winrt::hstring(log::kEnabledSettingKey));
       if (value) {
-        logsEnabled =
-            winrt::unbox_value_or<winrt::hstring>(value, winrt::hstring()) ==
-            L"1";
+        logsEnabled = winrt::unbox_value_or<winrt::hstring>(value, winrt::hstring()) == L"1";
       }
+#if !defined(_M_ARM)
+#pragma message(" /!\\ Log enabled")
+      else {
+        logsEnabled = true;
+        try {
+          values.Insert(winrt::hstring(log::kEnabledSettingKey), winrt::box_value(winrt::hstring(std::wstring(L"1"))));
+        } catch (...) {
+        }
+      }
+#endif
+
     } catch (...) {
     }
 
@@ -117,18 +125,15 @@ struct App
     }
   }
 
-  winrt::Windows::UI::Xaml::Markup::IXamlType GetXamlType(
-      winrt::Windows::UI::Xaml::Interop::TypeName const&) {
+  winrt::Windows::UI::Xaml::Markup::IXamlType GetXamlType(winrt::Windows::UI::Xaml::Interop::TypeName const&) {
     return nullptr;
   }
 
-  winrt::Windows::UI::Xaml::Markup::IXamlType GetXamlType(
-      winrt::hstring const&) {
+  winrt::Windows::UI::Xaml::Markup::IXamlType GetXamlType(winrt::hstring const&) {
     return nullptr;
   }
 
-  winrt::com_array<winrt::Windows::UI::Xaml::Markup::XmlnsDefinition>
-  GetXmlnsDefinitions() {
+  winrt::com_array<winrt::Windows::UI::Xaml::Markup::XmlnsDefinition> GetXmlnsDefinitions() {
     return {};
   }
 };
@@ -137,7 +142,6 @@ struct App
 
 int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   winrt::init_apartment(winrt::apartment_type::multi_threaded);
-  Application::Start(
-      [](auto&&) { winrt::make<edgeminus::App>(); });
+  Application::Start([](auto&&) { winrt::make<edgeminus::App>(); });
   return 0;
 }

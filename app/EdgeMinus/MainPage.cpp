@@ -5,6 +5,7 @@
 #include <chrono>
 
 #include "ContentAdapter.h"
+#include "EdgeMinusBridge.h"
 #include "Extensions.h"
 #include "MainPage.h"
 
@@ -87,34 +88,28 @@ std::wstring ExtensionForMediaType(std::wstring mediaType) {
   }
   mediaType = Trim(mediaType);
   if (mediaType == L"application/pdf") return L".pdf";
-  if (mediaType == L"application/zip" ||
-      mediaType == L"application/x-zip-compressed") {
+  if (mediaType == L"application/zip" || mediaType == L"application/x-zip-compressed") {
     return L".zip";
   }
   if (mediaType == L"application/x-7z-compressed") return L".7z";
   if (mediaType == L"application/x-rar-compressed") return L".rar";
   if (mediaType == L"application/vnd.android.package-archive") return L".apk";
-  if (mediaType == L"application/x-msdownload" ||
-      mediaType == L"application/x-msdos-program") {
+  if (mediaType == L"application/x-msdownload" || mediaType == L"application/x-msdos-program") {
     return L".exe";
   }
-  if (mediaType == L"application/x-msi" ||
-      mediaType == L"application/x-ms-installer") {
+  if (mediaType == L"application/x-msi" || mediaType == L"application/x-ms-installer") {
     return L".msi";
   }
   if (mediaType == L"application/msword") return L".doc";
-  if (mediaType ==
-      L"application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+  if (mediaType == L"application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
     return L".docx";
   }
   if (mediaType == L"application/vnd.ms-excel") return L".xls";
-  if (mediaType ==
-      L"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
+  if (mediaType == L"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
     return L".xlsx";
   }
   if (mediaType == L"application/vnd.ms-powerpoint") return L".ppt";
-  if (mediaType ==
-      L"application/vnd.openxmlformats-officedocument.presentationml.presentation") {
+  if (mediaType == L"application/vnd.openxmlformats-officedocument.presentationml.presentation") {
     return L".pptx";
   }
   if (mediaType == L"audio/mpeg") return L".mp3";
@@ -150,8 +145,7 @@ std::wstring FileNameFromUri(Uri const& uri, std::wstring const& mediaType) {
       sanitized += ch;
     }
   }
-  while (!sanitized.empty() &&
-         (sanitized.back() == L'.' || sanitized.back() == L' ')) {
+  while (!sanitized.empty() && (sanitized.back() == L'.' || sanitized.back() == L' ')) {
     sanitized.pop_back();
   }
   if (sanitized.empty()) {
@@ -227,9 +221,7 @@ void StoreBooleanSetting(std::wstring_view key, bool value) {
 }
 
 void SetCheckBoxChecked(CheckBox const& box, bool checked) {
-  box.IsChecked(
-      winrt::box_value(checked)
-          .as<winrt::Windows::Foundation::IReference<bool>>());
+  box.IsChecked(winrt::box_value(checked).as<winrt::Windows::Foundation::IReference<bool>>());
 }
 
 bool IsCheckBoxChecked(CheckBox const& box) {
@@ -251,22 +243,17 @@ void SetDefaultUserAgent(std::wstring const& userAgent) {
     return;
   }
 
-    const int wideLength = static_cast<int>(userAgent.size());
-  const int byteLength = WideCharToMultiByte(CP_ACP, 0, userAgent.c_str(),
-                                             wideLength, nullptr, 0, nullptr,
-                                             nullptr);
+  const int wideLength = static_cast<int>(userAgent.size());
+  const int byteLength = WideCharToMultiByte(CP_ACP, 0, userAgent.c_str(), wideLength, nullptr, 0, nullptr, nullptr);
   if (byteLength <= 0) {
       return;
     }
 
   std::string narrow(static_cast<size_t>(byteLength), '\0');
-  WideCharToMultiByte(CP_ACP, 0, userAgent.c_str(), wideLength, &narrow[0],
-                      byteLength, nullptr, nullptr);
-  const HRESULT hr =
-      UrlMkSetSessionOption(kUrlMonOptionUserAgent, narrow.data(),
+  WideCharToMultiByte(CP_ACP, 0, userAgent.c_str(), wideLength, &narrow[0], byteLength, nullptr, nullptr);
+  const HRESULT hr = UrlMkSetSessionOption(kUrlMonOptionUserAgent, narrow.data(),
                             static_cast<DWORD>(narrow.size()), 0);
-  log::Write(L"main: user agent set hr=" +
-             std::to_wstring(static_cast<long>(hr)));
+  log::Write(L"main: user agent set hr=" + std::to_wstring(static_cast<long>(hr)));
 }
 
 constexpr uint32_t kMaxFaviconBytes = 2u * 1024u * 1024u;
@@ -344,8 +331,28 @@ std::wstring JsString(std::wstring const& text) {
 
 }  // namespace
 
+void MainPage::InstallEdgeMinusBridge() {
+  HMODULE module = LoadPackagedLibrary(L"EdgeMinusRuntime.dll", 0);
+  if (!module) {
+    log::Write(L"main: failed to load EdgeMinusRuntime.dll");
+    return;
+  }
+  auto setter = reinterpret_cast<EdgeMinusSetLogCallbackFn>(GetProcAddress(module, kEdgeMinusSetLogCallbackName));
+  if (!setter) {
+    log::Write(L"main: failed to register EdgeMinus log callback");
+    return;
+  }
+  setter(&MainPage::HandleEdgeMinusLog);
+}
+
+void __cdecl MainPage::HandleEdgeMinusLog(wchar_t const* value, unsigned int length) {
+  const std::wstring message = value ? std::wstring(value, length) : std::wstring();
+  log::Write(L"edgeMinus: " + message);
+}
+
 MainPage::MainPage(winrt::hstring const& initialUrl) {
   log::Write(L"main: building UI");
+  InstallEdgeMinusBridge();
   BuildUi();
   WireEvents();
   WireSystemBack();
@@ -592,9 +599,7 @@ void MainPage::BuildSettingsPanel() {
   stack.Children().Append(logsCheckBox_);
 
   auto logsHint = TextBlock();
-  logsHint.Text(
-      L"Writes diagnostics to a log file in the app's local folder. Disabled "
-      L"by default.");
+  logsHint.Text(L"Writes diagnostics to a log file in the app's local folder. Disabled by default.");
   logsHint.FontSize(11);
   logsHint.Foreground(Brush(MutedFg()));
   logsHint.TextWrapping(TextWrapping::Wrap);
@@ -759,8 +764,7 @@ void MainPage::BuildLogsPanel() {
 
   auto header = Grid();
   auto titleColumn = ColumnDefinition();
-  titleColumn.Width(
-      GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+  titleColumn.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
   auto closeColumn = ColumnDefinition();
   closeColumn.Width(GridLengthHelper::Auto());
   header.ColumnDefinitions().Append(titleColumn);
@@ -907,6 +911,14 @@ void MainPage::WireEvents() {
   });
 
   web_.NavigationStarting([this](WebView const&, WebViewNavigationStartingEventArgs const& args) {
+        try {
+          auto bridgeFactory = winrt::get_activation_factory(L"EdgeMinusRuntime.EdgeMinusApi");
+          auto bridge = bridgeFactory.ActivateInstance<winrt::Windows::Foundation::IInspectable>();
+          web_.AddWebAllowedObject(L"edgeMinus", bridge);
+        } catch (...) {
+          log::Write(L"main: failed to add edgeMinus web object");
+        }
+
         HideError();
         progress_.Visibility(Visibility::Visible);
         UpdateChrome();
@@ -916,8 +928,7 @@ void MainPage::WireEvents() {
           log::Write(L"main: navigation starting without uri");
           return;
         }
-        log::Write(L"main: navigation starting " +
-                   std::wstring(uri.AbsoluteUri().c_str()));
+        log::Write(L"main: navigation starting " + std::wstring(uri.AbsoluteUri().c_str()));
 
         const winrt::hstring scheme = uri.SchemeName();
         if (!IsInternalScheme(scheme)) {
@@ -936,8 +947,7 @@ void MainPage::WireEvents() {
 
   web_.NavigationCompleted([this](WebView const&, WebViewNavigationCompletedEventArgs const& args) {
         progress_.Visibility(Visibility::Collapsed);
-        log::Write(L"main: navigation completed success=" +
-                   std::wstring(args.IsSuccess() ? L"true" : L"false"));
+        log::Write(L"main: navigation completed success=" + std::wstring(args.IsSuccess() ? L"true" : L"false"));
 
         if (auto uri = args.Uri()) {
           currentUrl_ = uri.AbsoluteUri();
@@ -1127,10 +1137,8 @@ void MainPage::ApplyVisibleBounds() {
     const double left = visible.X - window.X;
     const double top = visible.Y - window.Y;
     const double right = (window.X + window.Width) - (visible.X + visible.Width);
-    const double bottom =
-        (window.Y + window.Height) - (visible.Y + visible.Height);
-    root_.Padding(ThicknessHelper::FromLengths(sane(left), sane(top),
-                                               sane(right), sane(bottom)));
+    const double bottom = (window.Y + window.Height) - (visible.Y + visible.Height);
+    root_.Padding(ThicknessHelper::FromLengths(sane(left), sane(top), sane(right), sane(bottom)));
   } catch (...) {
   }
 }
@@ -1151,8 +1159,7 @@ void MainPage::NavigateToAdapted() {
   try {
     const Uri current{currentUrl_};
     const std::wstring scheme = std::wstring(current.SchemeName());
-    if (_wcsicmp(scheme.c_str(), L"http") != 0 &&
-        _wcsicmp(scheme.c_str(), L"https") != 0) {
+    if (_wcsicmp(scheme.c_str(), L"http") != 0 && _wcsicmp(scheme.c_str(), L"https") != 0) {
       statusText_.Text(L"Only http and https pages can be adapted.");
       statusText_.Visibility(Visibility::Visible);
       return;
@@ -1166,18 +1173,13 @@ void MainPage::NavigateToAdapted() {
     }
 
     if (!resolver_) {
-      resolver_ = winrt::make<content::StreamResolver>()
-                      .as<winrt::Windows::Web::IUriToStreamResolver>();
+      resolver_ = winrt::make<content::StreamResolver>().as<winrt::Windows::Web::IUriToStreamResolver>();
     }
 
     const size_t suffixStart = localPath.find_first_of(L"?#");
     const std::wstring basePath = localPath.substr(0, suffixStart);
-    const std::wstring suffix =
-        suffixStart == std::wstring::npos ? std::wstring()
-                                          : localPath.substr(suffixStart);
-    const Uri localBase = web_.BuildLocalStreamUri(
-        winrt::hstring(content::kContentId),
-        winrt::hstring(L"/" + basePath));
+    const std::wstring suffix = suffixStart == std::wstring::npos ? std::wstring() : localPath.substr(suffixStart);
+    const Uri localBase = web_.BuildLocalStreamUri(winrt::hstring(content::kContentId), winrt::hstring(L"/" + basePath));
     std::wstring localText = std::wstring(localBase.AbsoluteUri());
     localText += suffix;
     const Uri local{winrt::hstring(localText)};
@@ -1213,8 +1215,7 @@ void MainPage::NavigateTo(winrt::hstring const& input) {
     web_.Navigate(uri);
   } catch (winrt::hresult_error const& error) {
     log::Write(L"main: bad address " + std::wstring(error.message()));
-    ShowError(L"Invalid address",
-              L"That does not look like an address this browser can open.");
+    ShowError(L"Invalid address", L"That does not look like an address this browser can open.");
   }
 }
 
@@ -1301,8 +1302,7 @@ winrt::fire_and_forget MainPage::AddExtensionAsync() {
     statusText_.Text(L"Could not add extension");
     statusText_.Visibility(Visibility::Visible);
     HideExtensions();
-    ShowError(L"Could not add extension",
-              L"The extension could not be installed.", false);
+    ShowError(L"Could not add extension", L"The extension could not be installed.", false);
   }
 }
 
@@ -1389,10 +1389,8 @@ void MainPage::SaveSettings() {
 }
 
 void MainPage::PinCurrentPage() {
-  const std::wstring url =
-      currentUrl_.empty() ? std::wstring(HomeUrl()) : std::wstring(currentUrl_);
-  const std::wstring tileId =
-      L"url-" + std::to_wstring(std::hash<std::wstring>{}(url));
+  const std::wstring url = currentUrl_.empty() ? std::wstring(HomeUrl()) : std::wstring(currentUrl_);
+  const std::wstring tileId = L"url-" + std::to_wstring(std::hash<std::wstring>{}(url));
 
   std::wstring display = web_.DocumentTitle().c_str();
   if (display.empty()) {
@@ -1470,14 +1468,12 @@ winrt::fire_and_forget MainPage::PinCurrentPageAsync(
 
     if (!iconUrl.empty()) {
       log::Write(L"main: getting icon at " + iconUrl);
-      const winrt::Windows::Foundation::Uri iconUri{
-          winrt::hstring(iconUrl)};
+      const winrt::Windows::Foundation::Uri iconUri{winrt::hstring(iconUrl)};
       const std::wstring scheme(iconUri.SchemeName());
       if (scheme == L"http" || scheme == L"https") {
         HttpClient client;
         HttpRequestMessage request(HttpMethod::Get(), iconUri);
-        request.Headers().TryAppendWithoutValidation(
-            L"Accept", L"image/*,*/*;q=0.8");
+        request.Headers().TryAppendWithoutValidation(L"Accept", L"image/*,*/*;q=0.8");
         const auto response = co_await client.SendRequestAsync(request);
         if (response.IsSuccessStatusCode()) {
           const auto buffer = co_await response.Content().ReadAsBufferAsync();
@@ -1487,10 +1483,7 @@ winrt::fire_and_forget MainPage::PinCurrentPageAsync(
             memory.Seek(0);
 
             const auto folder = co_await ApplicationData::Current()
-                                    .LocalFolder()
-                                    .CreateFolderAsync(
-                                        L"tiles",
-                                        CreationCollisionOption::OpenIfExists);
+                    .LocalFolder().CreateFolderAsync(L"tiles", CreationCollisionOption::OpenIfExists);
 
             const auto file150 = co_await folder.CreateFileAsync(
                 winrt::hstring(tileId + L"-150.png"),
@@ -1571,8 +1564,7 @@ winrt::fire_and_forget MainPage::DownloadContentAsync(std::wstring url,
   try {
     const Uri uri{winrt::hstring(url)};
     const std::wstring scheme(uri.SchemeName());
-    if (_wcsicmp(scheme.c_str(), L"http") != 0 &&
-        _wcsicmp(scheme.c_str(), L"https") != 0) {
+    if (_wcsicmp(scheme.c_str(), L"http") != 0 && _wcsicmp(scheme.c_str(), L"https") != 0) {
       co_return;
     }
 
@@ -1599,8 +1591,7 @@ winrt::fire_and_forget MainPage::DownloadContentAsync(std::wstring url,
     HttpRequestMessage request(HttpMethod::Get(), uri);
     const auto response = co_await client.SendRequestAsync(request);
     if (!response.IsSuccessStatusCode()) {
-      log::Write(L"main: download failed status " +
-                 std::to_wstring(static_cast<int>(response.StatusCode())));
+      log::Write(L"main: download failed status " + std::to_wstring(static_cast<int>(response.StatusCode())));
       statusText_.Text(L"Download failed");
       co_return;
     }
@@ -1656,8 +1647,7 @@ void MainPage::RefreshExtensionsList() {
     row.ColumnDefinitions().Append(infoColumn);
     row.ColumnDefinitions().Append(actionColumn);
 
-    std::wstring label =
-        extension.name.empty() ? extension.id : extension.name;
+    std::wstring label = extension.name.empty() ? extension.id : extension.name;
     if (!extension.patterns.empty()) {
       label += L"  " + extension.patterns.front();
     }
@@ -1736,13 +1726,11 @@ winrt::fire_and_forget MainPage::LoadExtensionsAsync() {
   log::Write(L"extensions: request load");
   try {
     co_await extensions::Manager::Get().LoadAllAsync();
-    log::Write(L"extensions: request load done " +
-               std::to_wstring(extensions::Manager::Get().All().size()));
+    log::Write(L"extensions: request load done " + std::to_wstring(extensions::Manager::Get().All().size()));
     RefreshExtensionsList();
     ApplyExtensionScripts();
   } catch (winrt::hresult_error const& error) {
-    log::Write(L"extensions: load failed " +
-               std::wstring(error.message()));
+    log::Write(L"extensions: load failed " + std::wstring(error.message()));
   } catch (...) {
     log::Write(L"extensions: load failed");
   }
@@ -1752,13 +1740,11 @@ void MainPage::ApplyExtensionScripts() {
   if (currentUrl_.empty()) {
     return;
   }
-  const std::wstring script = extensions::Manager::Get().BuildInjectionScript(
-      std::wstring(currentUrl_.c_str()));
+  const std::wstring script = extensions::Manager::Get().BuildInjectionScript(std::wstring(currentUrl_.c_str()));
   if (script.empty()) {
     return;
   }
-  log::Write(L"extensions: injecting into " +
-             std::wstring(currentUrl_.c_str()));
+  log::Write(L"extensions: injecting into " + std::wstring(currentUrl_.c_str()));
   try {
     web_.InvokeScriptAsync(L"eval", {winrt::hstring(script)});
   } catch (...) {
@@ -1798,8 +1784,7 @@ void MainPage::LaunchExternal(Uri const& uri) {
     (void)Launcher::LaunchUriAsync(uri);
   } catch (winrt::hresult_error const& error) {
     log::Write(L"main: launch failed " + std::wstring(error.message()));
-    ShowError(L"Can't open this link",
-              L"No application on this phone accepted it.");
+    ShowError(L"Can't open this link", L"No application on this phone accepted it.");
   }
 }
 
@@ -1865,8 +1850,7 @@ winrt::hstring MainPage::HomeUrl() {
 
 bool MainPage::IsInternalScheme(winrt::hstring const& scheme) {
   std::wstring value = scheme.c_str();
-  std::transform(value.begin(), value.end(), value.begin(),
-                 [](wchar_t ch) { return static_cast<wchar_t>(std::towlower(ch)); });
+  std::transform(value.begin(), value.end(), value.begin(), [](wchar_t ch) { return static_cast<wchar_t>(std::towlower(ch)); });
   return value == L"http" || value == L"https" || value == L"file" ||
          value == L"about" || value == L"data" || value == L"blob" ||
          value == L"ms-appx" || value == L"ms-appx-web" ||

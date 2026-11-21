@@ -55,6 +55,8 @@ class MainPage {
   winrt::hstring UserAgent() const;
   void ApplyUserAgentScript();
 
+  static void InstallEdgeMinusBridge();
+  static void __cdecl HandleEdgeMinusLog(wchar_t const* value, unsigned int length);
   static winrt::hstring HomeUrl();
   static bool IsInternalScheme(winrt::hstring const& scheme);
   static winrt::hstring DescribeError(winrt::Windows::Web::WebErrorStatus status);

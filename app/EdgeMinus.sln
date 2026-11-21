@@ -4,6 +4,8 @@ VisualStudioVersion = 15.0.28307.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EdgeMinus", "EdgeMinus\EdgeMinus.vcxproj", "{B2233BB6-2297-4400-A5DD-C1668D675C39}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EdgeMinusRuntime", "EdgeMinusRuntime\EdgeMinusRuntime.vcxproj", "{F7303358-3465-4E0D-9EF3-692535D68960}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM = Debug|ARM
@@ -24,6 +26,14 @@ Global
 		{B2233BB6-2297-4400-A5DD-C1668D675C39}.Release|Win32.ActiveCfg = Release|Win32
 		{B2233BB6-2297-4400-A5DD-C1668D675C39}.Release|Win32.Build.0 = Release|Win32
 		{B2233BB6-2297-4400-A5DD-C1668D675C39}.Release|Win32.Deploy.0 = Release|Win32
+		{F7303358-3465-4E0D-9EF3-692535D68960}.Debug|ARM.ActiveCfg = Debug|ARM
+		{F7303358-3465-4E0D-9EF3-692535D68960}.Debug|ARM.Build.0 = Debug|ARM
+		{F7303358-3465-4E0D-9EF3-692535D68960}.Release|ARM.ActiveCfg = Release|ARM
+		{F7303358-3465-4E0D-9EF3-692535D68960}.Release|ARM.Build.0 = Release|ARM
+		{F7303358-3465-4E0D-9EF3-692535D68960}.Debug|Win32.ActiveCfg = Debug|Win32
+		{F7303358-3465-4E0D-9EF3-692535D68960}.Debug|Win32.Build.0 = Debug|Win32
+		{F7303358-3465-4E0D-9EF3-692535D68960}.Release|Win32.ActiveCfg = Release|Win32
+		{F7303358-3465-4E0D-9EF3-692535D68960}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

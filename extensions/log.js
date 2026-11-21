@@ -6,7 +6,7 @@
 // ==/UserScript==
 
 (function () {
-  if (!console || !edgeMinus || typeof edgeMinus.log !== "function") {
+  if (!console || !edgeMinus || typeof edgeMinus.log !== "function" || typeof edgeMinus.status !== "function") {
     return;
   }
   var consoleMethods = ["log", "info", "warn", "error", "debug", "trace", "dir", "table"];
@@ -31,7 +31,9 @@
     };
   });
   window.onerror = function (message, source, lineno, colno, error) {
-    edgeMinus.log("error: '" + message + "' in " + source + " at " + lineno + ":" + colno + "; " + toString(error));
+    var message = "Error: '" + message + "' in " + source + " at " + lineno + ":" + colno + "; " + toString(error);
+    edgeMinus.log(message);
+    edgeMinus.status(message);
     return true;
   };
   console.info("EdgeMinus console logging initialized");

@@ -337,17 +337,32 @@ void MainPage::InstallEdgeMinusBridge() {
     log::Write(L"main: failed to load EdgeMinusRuntime.dll");
     return;
   }
-  auto setter = reinterpret_cast<EdgeMinusSetLogCallbackFn>(GetProcAddress(module, kEdgeMinusSetLogCallbackName));
+  auto setter = reinterpret_cast<EdgeMinusSetCallbacksFn>(GetProcAddress(module, kEdgeMinusSetCallbacksName));
   if (!setter) {
-    log::Write(L"main: failed to register EdgeMinus log callback");
+    log::Write(L"main: failed to register EdgeMinus callbacks");
     return;
   }
-  setter(&MainPage::HandleEdgeMinusLog);
+  EdgeMinusCallbacks callbacks{};
+  callbacks.context = this;
+  callbacks.log = &MainPage::HandleEdgeMinusLog;
+  callbacks.status = &MainPage::HandleEdgeMinusStatus;
+  callbacks.notify = nullptr;
+  setter(callbacks);
 }
 
-void __cdecl MainPage::HandleEdgeMinusLog(wchar_t const* value, unsigned int length) {
+void __cdecl MainPage::HandleEdgeMinusLog(void*, wchar_t const* value, unsigned int length) {
   const std::wstring message = value ? std::wstring(value, length) : std::wstring();
   log::Write(L"edgeMinus: " + message);
+}
+
+void __cdecl MainPage::HandleEdgeMinusStatus(void* context, wchar_t const* value, unsigned int length) {
+  auto page = static_cast<MainPage*>(context);
+  if (!page || !page->statusText_) {
+    return;
+  }
+  const std::wstring text = value ? std::wstring(value, length) : std::wstring();
+  page->statusText_.Text(winrt::hstring(text));
+  page->statusText_.Visibility(Visibility::Visible);
 }
 
 MainPage::MainPage(winrt::hstring const& initialUrl) {

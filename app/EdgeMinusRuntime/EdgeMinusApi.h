@@ -9,5 +9,7 @@ namespace EdgeMinusRuntime
   {
   public:
     void log(Platform::String^ message);
+    void status(Platform::String^ message);
+    void notify(Platform::String^ id, Platform::String^ message);
   };
 }

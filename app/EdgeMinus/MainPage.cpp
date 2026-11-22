@@ -75,8 +75,7 @@ std::wstring Trim(std::wstring text) {
 }
 
 bool StartsWith(std::wstring const& text, std::wstring_view prefix) {
-  return text.size() >= prefix.size() &&
-         _wcsnicmp(text.c_str(), prefix.data(), prefix.size()) == 0;
+  return text.size() >= prefix.size() && _wcsnicmp(text.c_str(), prefix.data(), prefix.size()) == 0;
 }
 
 std::wstring ExtensionForMediaType(std::wstring mediaType) {
@@ -251,8 +250,7 @@ void SetDefaultUserAgent(std::wstring const& userAgent) {
 
   std::string narrow(static_cast<size_t>(byteLength), '\0');
   WideCharToMultiByte(CP_ACP, 0, userAgent.c_str(), wideLength, &narrow[0], byteLength, nullptr, nullptr);
-  const HRESULT hr = UrlMkSetSessionOption(kUrlMonOptionUserAgent, narrow.data(),
-                            static_cast<DWORD>(narrow.size()), 0);
+  const HRESULT hr = UrlMkSetSessionOption(kUrlMonOptionUserAgent, narrow.data(), static_cast<DWORD>(narrow.size()), 0);
   log::Write(L"main: user agent set hr=" + std::to_wstring(static_cast<long>(hr)));
 }
 
@@ -380,8 +378,14 @@ MainPage::MainPage(winrt::hstring const& initialUrl) {
   WireSystemBack();
   ApplySystemChrome();
   SetDefaultUserAgent(std::wstring(UserAgent()));
+  LoadExtensionsAsync();
   log::Write(L"main: opening start page");
   NavigateTo(initialUrl.empty() ? HomeUrl() : initialUrl);
+}
+
+void MainPage::ShowStatus(winrt::hstring const& text) {
+  statusText_.Text(text);
+  statusText_.Visibility(Visibility::Visible);
 }
 
 void MainPage::BuildUi() {
@@ -698,8 +702,7 @@ void MainPage::BuildExtensionsPanel() {
 
   auto header = Grid();
   auto titleColumn = ColumnDefinition();
-  titleColumn.Width(
-      GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+  titleColumn.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
   auto closeColumn = ColumnDefinition();
   closeColumn.Width(GridLengthHelper::Auto());
   header.ColumnDefinitions().Append(titleColumn);
@@ -963,8 +966,7 @@ void MainPage::WireEvents() {
 
         currentUrl_ = uri.AbsoluteUri();
         addressBar_.Text(currentUrl_);
-        statusText_.Text(L"Loading\u2026");
-        statusText_.Visibility(Visibility::Visible);
+        ShowStatus(L"Loading\u2026");
       });
 
   web_.NavigationCompleted([this](WebView const&, WebViewNavigationCompletedEventArgs const& args) {
@@ -978,21 +980,14 @@ void MainPage::WireEvents() {
 
         if (args.IsSuccess()) {
           HideError();
-          ApplyExtensionScripts();
           const winrt::hstring title = web_.DocumentTitle();
-          statusText_.Text(title.empty() ? winrt::hstring(L"Ready") : title);
-          statusText_.Visibility(Visibility::Visible);
+          ShowStatus(title.empty() ? winrt::hstring(L"Ready") : title);
         } else {
           const winrt::hstring detail = DescribeError(args.WebErrorStatus());
           ShowError(L"Can't reach this page", detail);
-          statusText_.Text(L"Load failed");
-          statusText_.Visibility(Visibility::Visible);
+          ShowStatus(L"Load failed");
         }
 
-        if (!extensionsLoadStarted_) {
-          extensionsLoadStarted_ = true;
-          LoadExtensionsAsync();
-        }
         UpdateChrome();
       });
 
@@ -1003,7 +998,6 @@ void MainPage::WireEvents() {
 
   web_.DOMContentLoaded([this](WebView const&, WebViewDOMContentLoadedEventArgs const&) {
         log::Write(L"main: dom content loaded");
-        ApplyExtensionScripts();
       });
 
   web_.ContainsFullScreenElementChanged([this](WebView const& sender, IInspectable const&) {
@@ -1050,8 +1044,7 @@ void MainPage::WireEvents() {
           log::Write(L"main: long running script " + std::to_wstring(static_cast<long long>(elapsedMs)) + L"ms, stopping");
           args.StopPageScriptExecution(true);
           log::Write(L"main: stopped long running script");
-          statusText_.Text(L"A long running script has been stopped.");
-          statusText_.Visibility(Visibility::Visible);
+          ShowStatus(L"A long running script has been stopped.");
         } catch (...) {
           log::Write(L"main: long running script failed");
         }
@@ -1060,8 +1053,7 @@ void MainPage::WireEvents() {
   web_.UnsafeContentWarningDisplaying([this](WebView const&, IInspectable const&) {
         log::Write(L"main: unsafe content warning");
         /*
-        statusText_.Text(L"This page was reported as unsafe.");
-        statusText_.Visibility(Visibility::Visible);
+        ShowStatus(L"This page was reported as unsafe.");
         */
       });
 
@@ -1182,15 +1174,13 @@ void MainPage::NavigateToAdapted() {
     const Uri current{currentUrl_};
     const std::wstring scheme = std::wstring(current.SchemeName());
     if (_wcsicmp(scheme.c_str(), L"http") != 0 && _wcsicmp(scheme.c_str(), L"https") != 0) {
-      statusText_.Text(L"Only http and https pages can be adapted.");
-      statusText_.Visibility(Visibility::Visible);
+      ShowStatus(L"Only http and https pages can be adapted.");
       return;
     }
 
     const std::wstring localPath = content::LocalPathFromUri(current);
     if (localPath.empty()) {
-      statusText_.Text(L"This address can't be adapted.");
-      statusText_.Visibility(Visibility::Visible);
+      ShowStatus(L"This address can't be adapted.");
       return;
     }
 
@@ -1212,12 +1202,10 @@ void MainPage::NavigateToAdapted() {
     web_.NavigateToLocalStreamUri(local, resolver_);
   } catch (winrt::hresult_error const& error) {
     log::Write(L"main: adapt failed " + std::wstring(error.message()));
-    statusText_.Text(L"This page can't be adapted.");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"This page can't be adapted.");
   } catch (...) {
     log::Write(L"main: adapt failed");
-    statusText_.Text(L"This page can't be adapted.");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"This page can't be adapted.");
   }
 }
 
@@ -1302,27 +1290,22 @@ winrt::fire_and_forget MainPage::AddExtensionAsync() {
       co_return;
     }
 
-    statusText_.Text(L"Adding extension\u2026");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Adding extension\u2026");
     log::Write(L"extension: installing " + std::wstring(file.Name()));
 
     const winrt::hstring id = co_await extensions::InstallAsync(file);
     log::Write(L"extension: installed " + std::wstring(id));
     co_await extensions::Manager::Get().LoadAsync(std::wstring(id.c_str()));
     RefreshExtensionsList();
-    ApplyExtensionScripts();
-    statusText_.Text(L"Extension added");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Extension added");
   } catch (winrt::hresult_error const& error) {
     log::Write(L"extension: failed " + std::wstring(error.message()));
-    statusText_.Text(L"Could not add extension");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Could not add extension");
     HideExtensions();
     ShowError(L"Could not add extension", error.message(), false);
   } catch (...) {
     log::Write(L"extension: failed");
-    statusText_.Text(L"Could not add extension");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Could not add extension");
     HideExtensions();
     ShowError(L"Could not add extension", L"The extension could not be installed.", false);
   }
@@ -1594,9 +1577,7 @@ winrt::fire_and_forget MainPage::DownloadContentAsync(std::wstring url,
 
     ContentDialog dialog;
     dialog.Title(winrt::box_value(winrt::hstring(L"Download content")));
-    dialog.Content(winrt::box_value(winrt::hstring(
-        L"This content can't be displayed in the browser.\n\nDownload \"" +
-        name + L"\"?")));
+    dialog.Content(winrt::box_value(winrt::hstring(L"This content can't be displayed in the browser.\n\nDownload \"" + name + L"\"?")));
     dialog.PrimaryButtonText(L"Download");
     dialog.CloseButtonText(L"Cancel");
     dialog.DefaultButton(ContentDialogButton::Primary);
@@ -1605,8 +1586,7 @@ winrt::fire_and_forget MainPage::DownloadContentAsync(std::wstring url,
       co_return;
     }
 
-    statusText_.Text(L"Downloading\u2026");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Downloading\u2026");
     log::Write(L"main: downloading " + url);
 
     HttpClient client;
@@ -1614,7 +1594,7 @@ winrt::fire_and_forget MainPage::DownloadContentAsync(std::wstring url,
     const auto response = co_await client.SendRequestAsync(request);
     if (!response.IsSuccessStatusCode()) {
       log::Write(L"main: download failed status " + std::to_wstring(static_cast<int>(response.StatusCode())));
-      statusText_.Text(L"Download failed");
+      ShowStatus(L"Download failed");
       co_return;
     }
 
@@ -1625,16 +1605,13 @@ winrt::fire_and_forget MainPage::DownloadContentAsync(std::wstring url,
 
     const std::wstring saved(file.Name().c_str());
     log::Write(L"main: downloaded to " + saved);
-    statusText_.Text(L"Saved " + saved + L" to Downloads");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(winrt::hstring(L"Saved " + saved + L" to Downloads"));
   } catch (winrt::hresult_error const& error) {
     log::Write(L"main: download failed " + std::wstring(error.message()));
-    statusText_.Text(L"Download failed");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Download failed");
   } catch (...) {
     log::Write(L"main: download failed");
-    statusText_.Text(L"Download failed");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Download failed");
   }
 }
 
@@ -1731,16 +1708,13 @@ winrt::fire_and_forget MainPage::RemoveExtensionAsync(std::wstring id) {
     co_await extensions::Manager::Get().RemoveAsync(id);
     log::Write(L"extension: removed " + id);
     RefreshExtensionsList();
-    statusText_.Text(L"Extension removed");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Extension removed");
   } catch (winrt::hresult_error const& error) {
     log::Write(L"extension: remove failed " + std::wstring(error.message()));
-    statusText_.Text(L"Could not remove extension");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Could not remove extension");
   } catch (...) {
     log::Write(L"extension: remove failed");
-    statusText_.Text(L"Could not remove extension");
-    statusText_.Visibility(Visibility::Visible);
+    ShowStatus(L"Could not remove extension");
   }
 }
 
@@ -1749,7 +1723,6 @@ winrt::fire_and_forget MainPage::LoadExtensionsAsync() {
   try {
     co_await extensions::Manager::Get().LoadAllAsync();
     log::Write(L"extensions: request load done " + std::to_wstring(extensions::Manager::Get().All().size()));
-    RefreshExtensionsList();
     ApplyExtensionScripts();
   } catch (winrt::hresult_error const& error) {
     log::Write(L"extensions: load failed " + std::wstring(error.message()));

@@ -50,15 +50,13 @@ struct App : ApplicationT<App, winrt::Windows::UI::Xaml::Markup::IXamlMetadataPr
     }
 
     try {
-      log::Init(std::wstring(ApplicationData::Current().LocalFolder().Path()),
-                logsEnabled);
+      log::Init(std::wstring(ApplicationData::Current().LocalFolder().Path()), logsEnabled);
       log::Write(L"app: starting");
     } catch (...) {
     }
 
     try {
-      UnhandledException(
-          [](IInspectable const&, UnhandledExceptionEventArgs const& args) {
+      UnhandledException([](IInspectable const&, UnhandledExceptionEventArgs const& args) {
             log::Write(L"FATAL: " + std::wstring(args.Message()));
           });
     } catch (...) {

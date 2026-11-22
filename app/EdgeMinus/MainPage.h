@@ -13,6 +13,7 @@ class MainPage {
   void NavigateTo(winrt::hstring const& input);
 
  private:
+  void ShowStatus(winrt::hstring const& text);
   void BuildUi();
   void BuildSettingsPanel();
   void BuildExtensionsPanel();
@@ -25,8 +26,7 @@ class MainPage {
   void LoadFromAddressBar();
   void NavigateToAdapted();
   void UpdateChrome();
-  void ShowError(winrt::hstring const& title, winrt::hstring const& detail,
-                 bool includeUrl = true);
+  void ShowError(winrt::hstring const& title, winrt::hstring const& detail, bool includeUrl = true);
   void HideError();
   void AddExtension();
   winrt::fire_and_forget AddExtensionAsync();
@@ -42,12 +42,9 @@ class MainPage {
   void RefreshExtensionsList();
   void ApplyExtensionScripts();
   void PinCurrentPage();
-  winrt::fire_and_forget PinCurrentPageAsync(std::wstring tileId,
-                                             std::wstring display,
-                                             std::wstring argumentsText);
+  winrt::fire_and_forget PinCurrentPageAsync(std::wstring tileId, std::wstring display, std::wstring argumentsText);
   winrt::fire_and_forget AskPermissionAsync(winrt::Windows::UI::Xaml::Controls::WebViewPermissionRequest request);
-  winrt::fire_and_forget DownloadContentAsync(std::wstring url,
-                                              std::wstring mediaType);
+  winrt::fire_and_forget DownloadContentAsync(std::wstring url, std::wstring mediaType);
   bool HandleBack();
   void LaunchExternal(winrt::Windows::Foundation::Uri const& uri);
 
@@ -92,7 +89,6 @@ class MainPage {
   winrt::Windows::Web::IUriToStreamResolver resolver_{nullptr};
 
   winrt::hstring currentUrl_;
-  bool extensionsLoadStarted_{false};
 };
 
 }  // namespace edgeminus

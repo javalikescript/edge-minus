@@ -44,8 +44,7 @@ std::wstring Trim(std::wstring text) {
 }
 
 bool EndsWithIgnoreCase(std::wstring const& text, std::wstring_view suffix) {
-  return text.size() >= suffix.size() &&
-         _wcsicmp(text.c_str() + text.size() - suffix.size(), suffix.data()) == 0;
+  return text.size() >= suffix.size() && _wcsicmp(text.c_str() + text.size() - suffix.size(), suffix.data()) == 0;
 }
 
 std::wstring JsString(std::wstring const& text) {
@@ -82,27 +81,21 @@ std::wstring JsString(std::wstring const& text) {
   return result;
 }
 
-bool WildcardMatch(std::wstring const& pattern, std::wstring const& text,
-                   bool caseInsensitive) {
+bool WildcardMatch(std::wstring const& pattern, std::wstring const& text, bool caseInsensitive) {
   size_t patternIndex = 0;
   size_t textIndex = 0;
   size_t star = std::wstring::npos;
   size_t mark = 0;
 
   auto equal = [caseInsensitive](wchar_t left, wchar_t right) {
-    return caseInsensitive
-               ? std::towlower(left) == std::towlower(right)
-               : left == right;
+    return caseInsensitive ? std::towlower(left) == std::towlower(right) : left == right;
   };
 
   while (textIndex < text.size()) {
-    if (patternIndex < pattern.size() &&
-        (pattern[patternIndex] == L'?' ||
-         equal(pattern[patternIndex], text[textIndex]))) {
+    if (patternIndex < pattern.size() && (pattern[patternIndex] == L'?' || equal(pattern[patternIndex], text[textIndex]))) {
       ++patternIndex;
       ++textIndex;
-    } else if (patternIndex < pattern.size() &&
-               pattern[patternIndex] == L'*') {
+    } else if (patternIndex < pattern.size() && pattern[patternIndex] == L'*') {
       star = patternIndex++;
       mark = textIndex;
     } else if (star != std::wstring::npos) {
@@ -136,10 +129,8 @@ UrlParts SplitUrl(std::wstring const& value) {
   parts.scheme = value.substr(0, schemeEnd);
   const size_t authorityStart = schemeEnd + 3;
   const size_t pathStart = value.find_first_of(L"/?#", authorityStart);
-  const size_t authorityEnd =
-      pathStart == std::wstring::npos ? value.size() : pathStart;
-  std::wstring authority =
-      value.substr(authorityStart, authorityEnd - authorityStart);
+  const size_t authorityEnd = pathStart == std::wstring::npos ? value.size() : pathStart;
+  std::wstring authority = value.substr(authorityStart, authorityEnd - authorityStart);
 
   const size_t userInfo = authority.rfind(L'@');
   if (userInfo != std::wstring::npos) {
@@ -153,8 +144,7 @@ UrlParts SplitUrl(std::wstring const& value) {
                      : authority.substr(0, bracket + 1);
   } else {
     const size_t colon = authority.rfind(L':');
-    parts.host =
-        colon == std::wstring::npos ? authority : authority.substr(0, colon);
+    parts.host = colon == std::wstring::npos ? authority : authority.substr(0, colon);
   }
 
   if (pathStart == std::wstring::npos) {
@@ -182,8 +172,7 @@ void AddPattern(std::vector<std::wstring>& patterns, std::wstring value) {
   patterns.push_back(std::move(value));
 }
 
-void ParseUserscriptTags(std::wstring const& code, wchar_t const* tag,
-                         std::vector<std::wstring>& values) {
+void ParseUserscriptTags(std::wstring const& code, wchar_t const* tag, std::vector<std::wstring>& values) {
   const size_t tagLength = std::wcslen(tag);
 
   size_t start = 0;
@@ -223,8 +212,7 @@ void ParseUserscriptTags(std::wstring const& code, wchar_t const* tag,
   }
 }
 
-void ParseUserscriptMatches(std::wstring const& code,
-                            std::vector<std::wstring>& patterns) {
+void ParseUserscriptMatches(std::wstring const& code, std::vector<std::wstring>& patterns) {
   ParseUserscriptTags(code, L"@match", patterns);
 }
 
@@ -270,8 +258,7 @@ std::wstring DecodeEntryName(const char* bytes) {
   }
   const int byteCount = static_cast<int>(length);
 
-  int needed = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes,
-                                   byteCount, nullptr, 0);
+  int needed = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes, byteCount, nullptr, 0);
   UINT codePage = CP_UTF8;
   DWORD flags = MB_ERR_INVALID_CHARS;
   if (needed <= 0) {
@@ -294,8 +281,7 @@ std::wstring DecodeText(std::vector<uint8_t> const& bytes) {
     return {};
   }
 
-  auto decode = [&bytes, length](UINT codePage, DWORD flags,
-                                 size_t offset) -> std::wstring {
+  auto decode = [&bytes, length](UINT codePage, DWORD flags, size_t offset) -> std::wstring {
     if (offset >= length) {
       return {};
     }
@@ -322,15 +308,13 @@ std::wstring DecodeText(std::vector<uint8_t> const& bytes) {
     const size_t units = (length - 2) / 2;
     std::wstring result(units, L'\0');
     for (size_t index = 0; index < units; ++index) {
-      result[index] = static_cast<wchar_t>((bytes[2 + index * 2] << 8) |
-                                           bytes[3 + index * 2]);
+      result[index] = static_cast<wchar_t>((bytes[2 + index * 2] << 8) | bytes[3 + index * 2]);
     }
     return result;
   }
 
   size_t offset = 0;
-  if (length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB &&
-      bytes[2] == 0xBF) {
+  if (length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) {
     offset = 3;
   }
   std::wstring text = decode(CP_UTF8, MB_ERR_INVALID_CHARS, offset);
@@ -357,8 +341,7 @@ std::wstring NormalizeEntryPath(std::wstring const& raw) {
   while (start <= path.size()) {
     const size_t slash = path.find(L'/', start);
     const bool last = slash == std::wstring::npos;
-    const std::wstring segment =
-        last ? path.substr(start) : path.substr(start, slash - start);
+    const std::wstring segment = last ? path.substr(start) : path.substr(start, slash - start);
 
     if (!segment.empty()) {
       if (segment == L"." || segment == L"..") {
@@ -413,8 +396,7 @@ class ZipReader {
 };
 
 std::wstring ReadEntryPath(mz_zip_archive& archive, mz_uint index) {
-  const mz_uint size =
-      mz_zip_reader_get_filename(&archive, index, nullptr, 0);
+  const mz_uint size = mz_zip_reader_get_filename(&archive, index, nullptr, 0);
   if (size == 0) {
     Fail(L"The zip directory is invalid.");
   }
@@ -465,18 +447,15 @@ void ValidateArchive(mz_zip_archive& archive) {
   }
 }
 
-IAsyncOperation<StorageFolder> EnsureFolderAsync(StorageFolder root,
-                                                 std::wstring const& path) {
+IAsyncOperation<StorageFolder> EnsureFolderAsync(StorageFolder root, std::wstring const& path) {
   StorageFolder current = root;
   size_t start = 0;
   while (start < path.size()) {
     const size_t slash = path.find(L'/', start);
     const std::wstring segment =
-        slash == std::wstring::npos ? path.substr(start)
-                                    : path.substr(start, slash - start);
+        slash == std::wstring::npos ? path.substr(start) : path.substr(start, slash - start);
     if (!segment.empty()) {
-      current = co_await current.CreateFolderAsync(
-          hstring(segment), CreationCollisionOption::OpenIfExists);
+      current = co_await current.CreateFolderAsync(hstring(segment), CreationCollisionOption::OpenIfExists);
     }
     if (slash == std::wstring::npos) {
       break;
@@ -532,24 +511,20 @@ void Manager::Store(Extension extension) {
   extensions_.push_back(std::move(extension));
 }
 
-IAsyncAction Manager::ReadExtensionAsync(StorageFolder folder,
-                                         Extension& extension) const {
+IAsyncAction Manager::ReadExtensionAsync(StorageFolder folder, Extension& extension) const {
   extension = {};
   extension.id = folder.Name().c_str();
   log::Write(L"extensions: reading " + extension.id);
 
-  const IStorageItem scriptItem =
-      co_await folder.TryGetItemAsync(hstring(kUserscriptFileName));
-  const StorageFile scriptFile =
-      scriptItem ? scriptItem.try_as<StorageFile>() : nullptr;
+  const IStorageItem scriptItem = co_await folder.TryGetItemAsync(hstring(kUserscriptFileName));
+  const StorageFile scriptFile = scriptItem ? scriptItem.try_as<StorageFile>() : nullptr;
   if (scriptFile) {
     extension.hasUserscript = true;
     try {
       const hstring code = co_await ReadTextFileAsync(scriptFile);
       extension.script = code.c_str();
     } catch (hresult_error const& error) {
-      log::Write(L"extensions: " + extension.id + L" script read failed " +
-                 std::wstring(error.message()));
+      log::Write(L"extensions: " + extension.id + L" script read failed " + std::wstring(error.message()));
     }
     std::vector<std::wstring> names;
     ParseUserscriptTags(extension.script, L"@name", names);
@@ -557,14 +532,11 @@ IAsyncAction Manager::ReadExtensionAsync(StorageFolder folder,
       extension.name = names.front();
     }
     ParseUserscriptMatches(extension.script, extension.patterns);
-    log::Write(L"extensions: " + extension.id + L" has " +
-               std::to_wstring(extension.patterns.size()) + L" patterns");
+    log::Write(L"extensions: " + extension.id + L" has " + std::to_wstring(extension.patterns.size()) + L" patterns");
   }
 
-  const IStorageItem indexItem =
-      co_await folder.TryGetItemAsync(hstring(kIndexFileName));
-  const StorageFile indexFile =
-      indexItem ? indexItem.try_as<StorageFile>() : nullptr;
+  const IStorageItem indexItem = co_await folder.TryGetItemAsync(hstring(kIndexFileName));
+  const StorageFile indexFile = indexItem ? indexItem.try_as<StorageFile>() : nullptr;
   extension.hasIndexHtml = static_cast<bool>(indexFile);
   if (extension.hasIndexHtml) {
     log::Write(L"extensions: " + extension.id + L" has index.html");
@@ -573,8 +545,7 @@ IAsyncAction Manager::ReadExtensionAsync(StorageFolder folder,
         const hstring html = co_await ReadTextFileAsync(indexFile);
         extension.name = ParseHtmlTitle(html.c_str());
       } catch (hresult_error const& error) {
-        log::Write(L"extensions: " + extension.id + L" index read failed " +
-                   std::wstring(error.message()));
+        log::Write(L"extensions: " + extension.id + L" index read failed " + std::wstring(error.message()));
       }
     }
   }
@@ -585,13 +556,10 @@ IAsyncAction Manager::LoadAllAsync() {
   log::Write(L"extensions: loading all");
 
   try {
-    const StorageFolder localFolder =
-        ApplicationData::Current().LocalFolder();
+    const StorageFolder localFolder = ApplicationData::Current().LocalFolder();
     log::Write(L"extensions: opening extensions folder");
-    const IStorageItem extensionsItem = co_await localFolder.TryGetItemAsync(
-        hstring(kExtensionsFolderName));
-    const StorageFolder extensionsFolder =
-        extensionsItem ? extensionsItem.try_as<StorageFolder>() : nullptr;
+    const IStorageItem extensionsItem = co_await localFolder.TryGetItemAsync(hstring(kExtensionsFolderName));
+    const StorageFolder extensionsFolder = extensionsItem ? extensionsItem.try_as<StorageFolder>() : nullptr;
     if (!extensionsFolder) {
       log::Write(L"extensions: no extensions folder");
       extensions_ = std::move(loaded);
@@ -599,27 +567,23 @@ IAsyncAction Manager::LoadAllAsync() {
     }
     log::Write(L"extensions: enumerating extension folders");
 
-    for (StorageFolder const& folder :
-         co_await extensionsFolder.GetFoldersAsync()) {
+    for (StorageFolder const& folder : co_await extensionsFolder.GetFoldersAsync()) {
       try {
         Extension extension;
         co_await ReadExtensionAsync(folder, extension);
         if (extension.hasUserscript || extension.hasIndexHtml) {
           loaded.push_back(std::move(extension));
         } else {
-          log::Write(L"extensions: " + extension.id +
-                     L" has no userscript or index.html");
+          log::Write(L"extensions: " + extension.id + L" has no userscript or index.html");
         }
       } catch (hresult_error const& error) {
-        log::Write(L"extensions: read failed " +
-                   std::wstring(error.message()));
+        log::Write(L"extensions: read failed " + std::wstring(error.message()));
       } catch (...) {
         log::Write(L"extensions: read failed");
       }
     }
   } catch (hresult_error const& error) {
-    log::Write(L"extensions: folder unavailable " +
-               std::wstring(error.message()));
+    log::Write(L"extensions: folder unavailable " + std::wstring(error.message()));
   } catch (...) {
     log::Write(L"extensions: folder unavailable");
   }
@@ -631,20 +595,15 @@ IAsyncAction Manager::LoadAllAsync() {
 IAsyncAction Manager::LoadAsync(std::wstring const& id) {
   log::Write(L"extensions: loading " + id);
   try {
-    const StorageFolder folder =
-        ApplicationData::Current().LocalFolder();
-    const IStorageItem extensionsItem =
-        co_await folder.TryGetItemAsync(hstring(kExtensionsFolderName));
-    const StorageFolder extensionsFolder =
-        extensionsItem ? extensionsItem.try_as<StorageFolder>() : nullptr;
+    const StorageFolder folder = ApplicationData::Current().LocalFolder();
+    const IStorageItem extensionsItem = co_await folder.TryGetItemAsync(hstring(kExtensionsFolderName));
+    const StorageFolder extensionsFolder = extensionsItem ? extensionsItem.try_as<StorageFolder>() : nullptr;
     if (!extensionsFolder) {
       log::Write(L"extensions: load failed, no extensions folder");
       co_return;
     }
-    const IStorageItem extensionItem =
-        co_await extensionsFolder.TryGetItemAsync(hstring(id));
-    const StorageFolder extensionFolder =
-        extensionItem ? extensionItem.try_as<StorageFolder>() : nullptr;
+    const IStorageItem extensionItem = co_await extensionsFolder.TryGetItemAsync(hstring(id));
+    const StorageFolder extensionFolder = extensionItem ? extensionItem.try_as<StorageFolder>() : nullptr;
     if (!extensionFolder) {
       log::Write(L"extensions: load failed, missing " + id);
       co_return;
@@ -654,12 +613,10 @@ IAsyncAction Manager::LoadAsync(std::wstring const& id) {
     if (extension.hasUserscript || extension.hasIndexHtml) {
       Store(std::move(extension));
     } else {
-      log::Write(L"extensions: " + extension.id +
-                 L" has no userscript or index.html");
+      log::Write(L"extensions: " + extension.id + L" has no userscript or index.html");
     }
   } catch (hresult_error const& error) {
-    log::Write(L"extensions: load failed " + id + L" " +
-               std::wstring(error.message()));
+    log::Write(L"extensions: load failed " + id + L" " + std::wstring(error.message()));
   } catch (...) {
     log::Write(L"extensions: load failed " + id);
   }
@@ -668,27 +625,20 @@ IAsyncAction Manager::LoadAsync(std::wstring const& id) {
 IAsyncAction Manager::RemoveAsync(std::wstring const& id) {
   log::Write(L"extensions: removing " + id);
   try {
-    const StorageFolder localFolder =
-        ApplicationData::Current().LocalFolder();
-    const IStorageItem extensionsItem =
-        co_await localFolder.TryGetItemAsync(hstring(kExtensionsFolderName));
-    const StorageFolder extensionsFolder =
-        extensionsItem ? extensionsItem.try_as<StorageFolder>() : nullptr;
+    const StorageFolder localFolder = ApplicationData::Current().LocalFolder();
+    const IStorageItem extensionsItem = co_await localFolder.TryGetItemAsync(hstring(kExtensionsFolderName));
+    const StorageFolder extensionsFolder = extensionsItem ? extensionsItem.try_as<StorageFolder>() : nullptr;
     if (!extensionsFolder) {
       log::Write(L"extensions: remove skipped, no extensions folder");
     } else {
-      const IStorageItem extensionItem =
-          co_await extensionsFolder.TryGetItemAsync(hstring(id));
-      const StorageFolder extensionFolder =
-          extensionItem ? extensionItem.try_as<StorageFolder>() : nullptr;
+      const IStorageItem extensionItem = co_await extensionsFolder.TryGetItemAsync(hstring(id));
+      const StorageFolder extensionFolder = extensionItem ? extensionItem.try_as<StorageFolder>() : nullptr;
       if (extensionFolder) {
-        co_await extensionFolder.DeleteAsync(
-            StorageDeleteOption::PermanentDelete);
+        co_await extensionFolder.DeleteAsync(StorageDeleteOption::PermanentDelete);
       }
     }
   } catch (hresult_error const& error) {
-    log::Write(L"extensions: delete failed " + id + L" " +
-               std::wstring(error.message()));
+    log::Write(L"extensions: delete failed " + id + L" " + std::wstring(error.message()));
   } catch (...) {
     log::Write(L"extensions: delete failed " + id);
   }
@@ -714,14 +664,9 @@ std::wstring Manager::BuildInjectionScript(std::wstring const& url) const {
     if (!matched || extension.script.empty()) {
       continue;
     }
-
     script += L"try{(function(extensionId){\n";
-    script +=
-        L"if(window.__edgeMinusBooted&&window.__edgeMinusBooted[extensionId])"
-        L"return;\n";
-    script +=
-        L"(window.__edgeMinusBooted=window.__edgeMinusBooted||{})[extensionId]"
-        L"=true;\n";
+    script += L"if(window.__edgeMinusBooted&&window.__edgeMinusBooted[extensionId])return;\n";
+    script += L"(window.__edgeMinusBooted=window.__edgeMinusBooted||{})[extensionId]=true;\n";
     script += extension.script;
     if (extension.script.back() != L'\n') {
       script += L'\n';
@@ -753,29 +698,24 @@ bool MatchesUrl(std::wstring const& pattern, std::wstring const& url) {
   const UrlParts urlParts = SplitUrl(url);
 
   if (patternParts.scheme == L"*") {
-    if (_wcsicmp(urlParts.scheme.c_str(), L"http") != 0 &&
-        _wcsicmp(urlParts.scheme.c_str(), L"https") != 0) {
+    if (_wcsicmp(urlParts.scheme.c_str(), L"http") != 0 && _wcsicmp(urlParts.scheme.c_str(), L"https") != 0) {
       return false;
     }
-  } else if (_wcsicmp(patternParts.scheme.c_str(),
-                      urlParts.scheme.c_str()) != 0) {
+  } else if (_wcsicmp(patternParts.scheme.c_str(), urlParts.scheme.c_str()) != 0) {
     return false;
   }
 
   if (patternParts.host != L"*") {
-    bool hostMatches =
-        WildcardMatch(patternParts.host, urlParts.host, true);
+    bool hostMatches = WildcardMatch(patternParts.host, urlParts.host, true);
     if (!hostMatches && patternParts.host.rfind(L"*.", 0) == 0) {
-      hostMatches = _wcsicmp(patternParts.host.c_str() + 2,
-                             urlParts.host.c_str()) == 0;
+      hostMatches = _wcsicmp(patternParts.host.c_str() + 2, urlParts.host.c_str()) == 0;
     }
     if (!hostMatches) {
       return false;
     }
   }
 
-  const std::wstring pathPattern =
-      patternParts.path.empty() ? L"/" : patternParts.path;
+  const std::wstring pathPattern = patternParts.path.empty() ? L"/" : patternParts.path;
   const std::wstring path = urlParts.path.empty() ? L"/" : urlParts.path;
   return WildcardMatch(pathPattern, path, false);
 }
@@ -785,8 +725,7 @@ namespace {
 IAsyncOperation<hstring> InstallZipAsync(StorageFile const& zipFile) {
   log::Write(L"extension: reading zip");
   const auto buffer = co_await FileIO::ReadBufferAsync(zipFile);
-  log::Write(L"extension: zip bytes " +
-             std::to_wstring(buffer.Length()));
+  log::Write(L"extension: zip bytes " + std::to_wstring(buffer.Length()));
   if (buffer.Length() > kMaxZipBytes) {
     Fail(L"The zip file is too large.");
   }
@@ -808,8 +747,7 @@ IAsyncOperation<hstring> InstallZipAsync(StorageFile const& zipFile) {
   std::exception_ptr failure;
   try {
     const mz_uint count = mz_zip_reader_get_num_files(&archive);
-    log::Write(L"extension: extracting " + std::to_wstring(count) +
-               L" entries");
+    log::Write(L"extension: extracting " + std::to_wstring(count) + L" entries");
     for (mz_uint index = 0; index < count; ++index) {
       mz_zip_archive_file_stat stat{};
       if (!mz_zip_reader_file_stat(&archive, index, &stat)) {
@@ -834,14 +772,12 @@ IAsyncOperation<hstring> InstallZipAsync(StorageFile const& zipFile) {
                                     ? path
                                     : path.substr(slash + 1);
 
-      const StorageFolder folder =
-          co_await EnsureFolderAsync(destination, parent);
+      const StorageFolder folder = co_await EnsureFolderAsync(destination, parent);
 
       std::vector<uint8_t> data;
       if (stat.m_uncomp_size != 0) {
         data.resize(static_cast<size_t>(stat.m_uncomp_size));
-        if (!mz_zip_reader_extract_to_mem(&archive, index, data.data(),
-                                          data.size(), 0)) {
+        if (!mz_zip_reader_extract_to_mem(&archive, index, data.data(), data.size(), 0)) {
           Fail(L"The zip contains a corrupt file.");
         }
       }
@@ -880,8 +816,7 @@ IAsyncOperation<hstring> InstallAsync(StorageFile const& file) {
   std::wstring targetName;
   if (EndsWithIgnoreCase(fileName, L".js")) {
     targetName = kUserscriptFileName;
-  } else if (EndsWithIgnoreCase(fileName, L".html") ||
-             EndsWithIgnoreCase(fileName, L".htm")) {
+  } else if (EndsWithIgnoreCase(fileName, L".html") || EndsWithIgnoreCase(fileName, L".htm")) {
     targetName = kIndexFileName;
   } else {
     Fail(L"Only .zip, .js or .html extension files are supported.");

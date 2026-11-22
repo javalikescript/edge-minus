@@ -29,16 +29,13 @@ class Manager {
  private:
   Manager() = default;
 
-  winrt::Windows::Foundation::IAsyncAction ReadExtensionAsync(
-      winrt::Windows::Storage::StorageFolder folder,
-      Extension& extension) const;
+  winrt::Windows::Foundation::IAsyncAction ReadExtensionAsync(winrt::Windows::Storage::StorageFolder folder, Extension& extension) const;
   void Store(Extension extension);
 
   std::vector<Extension> extensions_;
 };
 
-winrt::Windows::Foundation::IAsyncOperation<winrt::hstring> InstallAsync(
-    winrt::Windows::Storage::StorageFile const& file);
+winrt::Windows::Foundation::IAsyncOperation<winrt::hstring> InstallAsync(winrt::Windows::Storage::StorageFile const& file);
 
 bool MatchesUrl(std::wstring const& pattern, std::wstring const& url);
 

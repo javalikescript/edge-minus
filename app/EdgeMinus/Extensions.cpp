@@ -511,6 +511,15 @@ void Manager::Store(Extension extension) {
   extensions_.push_back(std::move(extension));
 }
 
+void Manager::SetEnabled(std::wstring const& id, bool enabled) {
+  for (auto& extension : extensions_) {
+    if (extension.id == id) {
+      extension.enabled = enabled;
+      return;
+    }
+  }
+}
+
 IAsyncAction Manager::ReadExtensionAsync(StorageFolder folder, Extension& extension) const {
   extension = {};
   extension.id = folder.Name().c_str();
@@ -654,6 +663,9 @@ IAsyncAction Manager::RemoveAsync(std::wstring const& id) {
 std::wstring Manager::BuildInjectionScript(std::wstring const& url) const {
   std::wstring script;
   for (auto const& extension : extensions_) {
+    if (!extension.enabled) {
+      continue;
+    }
     bool matched = extension.patterns.empty();
     for (auto const& pattern : extension.patterns) {
       if (MatchesUrl(pattern, url)) {

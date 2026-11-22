@@ -13,6 +13,7 @@ struct Extension {
   std::wstring script;
   bool hasUserscript = false;
   bool hasIndexHtml = false;
+  bool enabled = true;
 };
 
 class Manager {
@@ -22,6 +23,8 @@ class Manager {
   winrt::Windows::Foundation::IAsyncAction LoadAllAsync();
   winrt::Windows::Foundation::IAsyncAction LoadAsync(std::wstring const& id);
   winrt::Windows::Foundation::IAsyncAction RemoveAsync(std::wstring const& id);
+
+  void SetEnabled(std::wstring const& id, bool enabled);
 
   std::vector<Extension> const& All() const { return extensions_; }
   std::wstring BuildInjectionScript(std::wstring const& url) const;

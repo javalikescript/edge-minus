@@ -3,6 +3,7 @@
 #include <urlmon.h>
 
 #include <chrono>
+#include <vector>
 
 #include "ContentAdapter.h"
 #include "EdgeMinusBridge.h"
@@ -182,6 +183,7 @@ std::wstring PermissionName(WebViewPermissionType type) {
 constexpr wchar_t kSearchUrlKey[] = L"searchUrl";
 constexpr wchar_t kUserAgentKey[] = L"userAgent";
 constexpr wchar_t kHomeUrlKey[] = L"homeUrl";
+constexpr wchar_t kDisabledExtensionsKey[] = L"disabledExtensions";
 constexpr wchar_t kDefaultSearchUrl[] = L"https://www.bing.com/search?q={query}";
 constexpr wchar_t kDefaultHomeUrl[] = L"about:blank";
 constexpr wchar_t kDefaulUserAgent[] = L"Mozilla/5.0 (Android 10.0; Mobile; rv:84.0) Gecko/20100101 Firefox/88.0";
@@ -217,6 +219,58 @@ bool LoadBooleanSetting(std::wstring_view key) {
 
 void StoreBooleanSetting(std::wstring_view key, bool value) {
   StoreSetting(key, value ? std::wstring(L"1") : std::wstring());
+}
+
+std::vector<std::wstring> ParseCsv(std::wstring const& value) {
+  std::vector<std::wstring> items;
+  size_t start = 0;
+  while (start <= value.size()) {
+    const size_t comma = value.find(L',', start);
+    const size_t end = comma == std::wstring::npos ? value.size() : comma;
+    const std::wstring item = Trim(value.substr(start, end - start));
+    if (!item.empty()) {
+      items.push_back(item);
+    }
+    if (comma == std::wstring::npos) {
+      break;
+    }
+    start = comma + 1;
+  }
+  return items;
+}
+
+std::wstring JoinCsv(std::vector<std::wstring> const& items) {
+  std::wstring result;
+  for (auto const& item : items) {
+    if (!result.empty()) {
+      result += L',';
+    }
+    result += item;
+  }
+  return result;
+}
+
+void SetExtensionDisabled(std::wstring const& id, bool disabled) {
+  std::vector<std::wstring> ids = ParseCsv(LoadSetting(kDisabledExtensionsKey));
+  const auto it = std::find(ids.begin(), ids.end(), id);
+  if (disabled && it == ids.end()) {
+    ids.push_back(id);
+  } else if (!disabled && it != ids.end()) {
+    ids.erase(it);
+  } else {
+    return;
+  }
+  StoreSetting(kDisabledExtensionsKey, JoinCsv(ids));
+}
+
+void ApplyDisabledExtensions() {
+  const std::vector<std::wstring> disabled = ParseCsv(LoadSetting(kDisabledExtensionsKey));
+  for (auto const& extension : extensions::Manager::Get().All()) {
+    if (std::find(disabled.begin(), disabled.end(), extension.id) == disabled.end()) {
+      continue;
+    }
+    extensions::Manager::Get().SetEnabled(extension.id, false);
+  }
 }
 
 void SetCheckBoxChecked(CheckBox const& box, bool checked) {
@@ -1639,12 +1693,33 @@ void MainPage::RefreshExtensionsList() {
     auto row = Grid();
     row.Margin(ThicknessHelper::FromLengths(0, 0, 0, 6));
 
+    auto enabledColumn = ColumnDefinition();
+    enabledColumn.Width(GridLengthHelper::Auto());
     auto infoColumn = ColumnDefinition();
     infoColumn.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
     auto actionColumn = ColumnDefinition();
     actionColumn.Width(GridLengthHelper::Auto());
+    row.ColumnDefinitions().Append(enabledColumn);
     row.ColumnDefinitions().Append(infoColumn);
     row.ColumnDefinitions().Append(actionColumn);
+
+    const std::wstring id = extension.id;
+    auto enabledBox = CheckBox();
+    SetCheckBoxChecked(enabledBox, extension.enabled);
+    enabledBox.IsThreeState(false);
+    enabledBox.MinWidth(0);
+    enabledBox.VerticalAlignment(VerticalAlignment::Center);
+    enabledBox.Margin(ThicknessHelper::FromLengths(0, 0, 8, 0));
+    enabledBox.Checked([id](IInspectable const&, RoutedEventArgs const&) {
+      extensions::Manager::Get().SetEnabled(id, true);
+      SetExtensionDisabled(id, false);
+    });
+    enabledBox.Unchecked([id](IInspectable const&, RoutedEventArgs const&) {
+      extensions::Manager::Get().SetEnabled(id, false);
+      SetExtensionDisabled(id, true);
+    });
+    Grid::SetColumn(enabledBox, 0);
+    row.Children().Append(enabledBox);
 
     std::wstring label = extension.name.empty() ? extension.id : extension.name;
     if (!extension.patterns.empty()) {
@@ -1654,18 +1729,18 @@ void MainPage::RefreshExtensionsList() {
     auto text = TextBlock();
     text.Text(winrt::hstring(label));
     text.FontSize(12);
-    text.Foreground(Brush(ChromeFg()));
+    text.Foreground(Brush(extension.enabled ? ChromeFg() : MutedFg()));
     text.TextTrimming(TextTrimming::CharacterEllipsis);
     text.VerticalAlignment(VerticalAlignment::Center);
     text.Margin(ThicknessHelper::FromLengths(0, 0, 8, 0));
-    Grid::SetColumn(text, 0);
+    Grid::SetColumn(text, 1);
     row.Children().Append(text);
+
 
     auto actions = StackPanel();
     actions.Orientation(Orientation::Horizontal);
     actions.VerticalAlignment(VerticalAlignment::Center);
 
-    const std::wstring id = extension.id;
     if (extension.hasIndexHtml) {
       auto openIcon = MakeGlyphIcon(L"\uE8A7");
       auto openButton = Button();
@@ -1696,7 +1771,7 @@ void MainPage::RefreshExtensionsList() {
     });
     actions.Children().Append(removeButton);
 
-    Grid::SetColumn(actions, 1);
+    Grid::SetColumn(actions, 2);
     row.Children().Append(actions);
 
     extensionsList_.Children().Append(row);
@@ -1706,6 +1781,7 @@ void MainPage::RefreshExtensionsList() {
 winrt::fire_and_forget MainPage::RemoveExtensionAsync(std::wstring id) {
   try {
     co_await extensions::Manager::Get().RemoveAsync(id);
+    SetExtensionDisabled(id, false);
     log::Write(L"extension: removed " + id);
     RefreshExtensionsList();
     ShowStatus(L"Extension removed");
@@ -1723,6 +1799,7 @@ winrt::fire_and_forget MainPage::LoadExtensionsAsync() {
   try {
     co_await extensions::Manager::Get().LoadAllAsync();
     log::Write(L"extensions: request load done " + std::to_wstring(extensions::Manager::Get().All().size()));
+    ApplyDisabledExtensions();
     ApplyExtensionScripts();
   } catch (winrt::hresult_error const& error) {
     log::Write(L"extensions: load failed " + std::wstring(error.message()));

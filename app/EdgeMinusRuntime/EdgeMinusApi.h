@@ -11,5 +11,6 @@ namespace EdgeMinusRuntime
     void log(Platform::String^ message);
     void status(Platform::String^ message);
     void notify(Platform::String^ id, Platform::String^ message);
+    Platform::String^ invokeLua(Platform::String^ chunk);
   };
 }

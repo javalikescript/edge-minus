@@ -3,11 +3,14 @@
 #include <urlmon.h>
 
 #include <chrono>
+#include <combaseapi.h>
+#include <string_view>
 #include <vector>
 
 #include "ContentAdapter.h"
 #include "EdgeMinusBridge.h"
 #include "Extensions.h"
+#include "Lua.h"
 #include "MainPage.h"
 
 #include "Log.h"
@@ -399,6 +402,7 @@ void MainPage::InstallEdgeMinusBridge() {
   callbacks.log = &MainPage::HandleEdgeMinusLog;
   callbacks.status = &MainPage::HandleEdgeMinusStatus;
   callbacks.notify = nullptr;
+  callbacks.invokeLua = &MainPage::HandleEdgeMinusInvokeLua;
   setter(callbacks);
 }
 
@@ -419,6 +423,45 @@ void __cdecl MainPage::HandleEdgeMinusStatus(void* context, wchar_t const* value
       page->statusText_.Visibility(Visibility::Visible);
     }
   });
+}
+
+void __cdecl MainPage::HandleEdgeMinusInvokeLua(void* context, wchar_t const* chunk, unsigned int chunkLength,
+                                                wchar_t** result, unsigned int* resultLength) {
+  (void)context;
+  if (!result || !resultLength) {
+    return;
+  }
+  *result = nullptr;
+  *resultLength = 0;
+
+  std::string source;
+  if (chunk && chunkLength) {
+    source = winrt::to_string(std::wstring_view(chunk, chunkLength));
+  }
+
+  lua_State* state = luaL_newstate();
+  if (!state) {
+    return;
+  }
+  luaL_openlibs(state);
+  int status = luaL_loadbuffer(state, source.data(), source.size(), "=chunk");
+  if (status == LUA_OK) {
+    status = lua_pcall(state, 0, 1, 0);
+  }
+
+  size_t length = 0;
+  const char* text = luaL_tolstring(state, -1, &length);
+  if (text && length) {
+    const winrt::hstring value = winrt::to_hstring(std::string_view(text, length));
+    wchar_t* buffer = static_cast<wchar_t*>(CoTaskMemAlloc((value.size() + 1) * sizeof(wchar_t)));
+    if (buffer) {
+      std::copy(value.c_str(), value.c_str() + value.size(), buffer);
+      buffer[value.size()] = L'\0';
+      *result = buffer;
+      *resultLength = static_cast<unsigned int>(value.size());
+    }
+  }
+  lua_close(state);
 }
 
 MainPage::MainPage(winrt::hstring const& initialUrl) {

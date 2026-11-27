@@ -55,6 +55,8 @@ class MainPage {
   void InstallEdgeMinusBridge();
   static void __cdecl HandleEdgeMinusLog(void* context, wchar_t const* value, unsigned int length);
   static void __cdecl HandleEdgeMinusStatus(void* context, wchar_t const* value, unsigned int length);
+  static void __cdecl HandleEdgeMinusInvokeLua(void* context, wchar_t const* chunk, unsigned int chunkLength,
+                                               wchar_t** result, unsigned int* resultLength);
   static winrt::hstring HomeUrl();
   static bool IsInternalScheme(winrt::hstring const& scheme);
   static winrt::hstring DescribeError(winrt::Windows::Web::WebErrorStatus status);

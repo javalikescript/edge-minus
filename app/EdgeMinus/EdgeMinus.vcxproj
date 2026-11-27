@@ -54,7 +54,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <PreprocessorDefinitions>MINIZ_NO_STDIO;MINIZ_NO_TIME;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir);..\EdgeMinusRuntime;$(WindowsSdkDir)Include\$(WindowsTargetPlatformVersion)\cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)third_party\lua;..\EdgeMinusRuntime;$(WindowsSdkDir)Include\$(WindowsTargetPlatformVersion)\cppwinrt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <AdditionalDependencies>WindowsApp.lib;%(AdditionalDependencies)</AdditionalDependencies>
@@ -68,7 +68,13 @@
     <ClInclude Include="JsTranspiler.h" />
     <ClInclude Include="JsTranspiler.inc" />
     <ClInclude Include="Log.h" />
+    <ClInclude Include="Lua.h" />
+    <ClInclude Include="LuaCompat.h" />
     <ClInclude Include="MainPage.h" />
+    <ClInclude Include="third_party\lua\lauxlib.h" />
+    <ClInclude Include="third_party\lua\lua.h" />
+    <ClInclude Include="third_party\lua\luaconf.h" />
+    <ClInclude Include="third_party\lua\lualib.h" />
     <ClInclude Include="third_party\miniz\miniz.h" />
   </ItemGroup>
 
@@ -82,6 +88,11 @@
     <ClCompile Include="JsTranspiler.cpp" />
     <ClCompile Include="Log.cpp" />
     <ClCompile Include="MainPage.cpp" />
+    <ClCompile Include="third_party\lua\*.c" Exclude="third_party\lua\ltests.c;third_party\lua\lua.c;third_party\lua\onelua.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <CompileAs>CompileAsCpp</CompileAs>
+      <ForcedIncludeFiles>$(ProjectDir)LuaCompat.h</ForcedIncludeFiles>
+    </ClCompile>
     <ClCompile Include="third_party\miniz\miniz.c">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <CompileAs>CompileAsCpp</CompileAs>

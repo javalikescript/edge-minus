@@ -1,0 +1,3 @@
+[submodule "app/EdgeMinus/third_party/lua"]
+	path = app/EdgeMinus/third_party/lua
+	url = https://github.com/lua/lua.git

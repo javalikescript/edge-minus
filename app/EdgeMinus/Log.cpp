@@ -21,8 +21,7 @@ void OpenFile(bool truncate) {
   if (g_path.empty()) {
     return;
   }
-  _wfopen_s(&g_file, g_path.c_str(),
-            truncate ? L"w, ccs=UTF-8" : L"a, ccs=UTF-8");
+  _wfopen_s(&g_file, g_path.c_str(), truncate ? L"w, ccs=UTF-8" : L"a, ccs=UTF-8");
 }
 
 }  // namespace
@@ -57,12 +56,12 @@ bool Enabled() {
 void Write(std::wstring const& line) {
   std::lock_guard<std::mutex> lock(g_mutex);
   if (!g_file) {
+    OutputDebugStringW(line.c_str());
     return;
   }
   SYSTEMTIME now{};
   ::GetLocalTime(&now);
-  std::fwprintf(g_file, L"[%02u:%02u:%02u.%03u] %ls\n", now.wHour, now.wMinute,
-                now.wSecond, now.wMilliseconds, line.c_str());
+  std::fwprintf(g_file, L"[%02u:%02u:%02u.%03u] %ls\n", now.wHour, now.wMinute, now.wSecond, now.wMilliseconds, line.c_str());
   std::fflush(g_file);
 }
 
@@ -77,8 +76,7 @@ std::wstring Read() {
   FILE* file = nullptr;
   if (!_wfopen_s(&file, g_path.c_str(), L"r, ccs=UTF-8") != 0 && file) {
     wchar_t buffer[4096];
-    while (std::fgetws(
-        buffer, static_cast<int>(sizeof(buffer) / sizeof(buffer[0])), file)) {
+    while (std::fgetws(buffer, static_cast<int>(sizeof(buffer) / sizeof(buffer[0])), file)) {
       text += buffer;
     }
     std::fclose(file);
@@ -87,7 +85,6 @@ std::wstring Read() {
       text.erase(text.begin());
     }
   }
-
   OpenFile(false);
   return text;
 }

@@ -1033,182 +1033,178 @@ void MainPage::WireEvents() {
   });
 
   web_.NavigationStarting([this](WebView const&, WebViewNavigationStartingEventArgs const& args) {
-        try {
-          auto bridgeFactory = winrt::get_activation_factory(L"EdgeMinusRuntime.EdgeMinusApi");
-          auto bridge = bridgeFactory.ActivateInstance<winrt::Windows::Foundation::IInspectable>();
-          web_.AddWebAllowedObject(L"edgeMinus", bridge);
-        } catch (...) {
-          log::Write(L"main: failed to add edgeMinus web object");
-        }
+    try {
+      auto bridgeFactory = winrt::get_activation_factory(L"EdgeMinusRuntime.EdgeMinusApi");
+      auto bridge = bridgeFactory.ActivateInstance<winrt::Windows::Foundation::IInspectable>();
+      web_.AddWebAllowedObject(L"edgeMinus", bridge);
+    } catch (...) {
+      log::Write(L"main: failed to add edgeMinus web object");
+    }
 
-        HideError();
-        progress_.Visibility(Visibility::Visible);
-        UpdateChrome();
+    HideError();
+    progress_.Visibility(Visibility::Visible);
+    UpdateChrome();
 
-        auto uri = args.Uri();
-        if (!uri) {
-          log::Write(L"main: navigation starting without uri");
-          return;
-        }
-        log::Write(L"main: navigation starting " + std::wstring(uri.AbsoluteUri().c_str()));
+    auto uri = args.Uri();
+    if (!uri) {
+      log::Write(L"main: navigation starting without uri");
+      return;
+    }
+    log::Write(L"main: navigation starting " + std::wstring(uri.AbsoluteUri().c_str()));
 
-        const winrt::hstring scheme = uri.SchemeName();
-        if (!IsInternalScheme(scheme)) {
-          args.Cancel(true);
-          progress_.Visibility(Visibility::Collapsed);
-          log::Write(L"main: handing off " + std::wstring(uri.AbsoluteUri()));
-          LaunchExternal(uri);
-          return;
-        }
+    const winrt::hstring scheme = uri.SchemeName();
+    if (!IsInternalScheme(scheme)) {
+      args.Cancel(true);
+      progress_.Visibility(Visibility::Collapsed);
+      log::Write(L"main: handing off " + std::wstring(uri.AbsoluteUri()));
+      LaunchExternal(uri);
+      return;
+    }
 
-        currentUrl_ = uri.AbsoluteUri();
-        addressBar_.Text(currentUrl_);
-        ShowStatus(L"Loading\u2026");
-      });
+    currentUrl_ = uri.AbsoluteUri();
+    addressBar_.Text(currentUrl_);
+    ShowStatus(L"Loading\u2026");
+  });
 
   web_.NavigationCompleted([this](WebView const&, WebViewNavigationCompletedEventArgs const& args) {
-        progress_.Visibility(Visibility::Collapsed);
-        log::Write(L"main: navigation completed success=" + std::wstring(args.IsSuccess() ? L"true" : L"false"));
+    progress_.Visibility(Visibility::Collapsed);
+    log::Write(L"main: navigation completed success=" + std::wstring(args.IsSuccess() ? L"true" : L"false"));
 
-        if (auto uri = args.Uri()) {
-          currentUrl_ = uri.AbsoluteUri();
-          addressBar_.Text(currentUrl_);
-        }
+    if (auto uri = args.Uri()) {
+      currentUrl_ = uri.AbsoluteUri();
+      addressBar_.Text(currentUrl_);
+    }
 
-        if (args.IsSuccess()) {
-          HideError();
-          const winrt::hstring title = web_.DocumentTitle();
-          ShowStatus(title.empty() ? winrt::hstring(L"Ready") : title);
-        } else {
-          const winrt::hstring detail = DescribeError(args.WebErrorStatus());
-          ShowError(L"Can't reach this page", detail);
-          ShowStatus(L"Load failed");
-        }
+    if (args.IsSuccess()) {
+      HideError();
+      const winrt::hstring title = web_.DocumentTitle();
+      ShowStatus(title.empty() ? winrt::hstring(L"Ready") : title);
+    } else {
+      const winrt::hstring detail = DescribeError(args.WebErrorStatus());
+      ShowError(L"Can't reach this page", detail);
+      ShowStatus(L"Load failed");
+    }
 
-        UpdateChrome();
-      });
+    UpdateChrome();
+  });
 
   web_.ContentLoading([this](WebView const&, WebViewContentLoadingEventArgs const&) {
-        log::Write(L"main: content loading");
-        ApplyExtensionScripts();
-      });
+    log::Write(L"main: content loading");
+    ApplyExtensionScripts();
+  });
 
   web_.DOMContentLoaded([this](WebView const&, WebViewDOMContentLoadedEventArgs const&) {
-        log::Write(L"main: dom content loaded");
-      });
+    log::Write(L"main: dom content loaded");
+  });
 
   web_.ContainsFullScreenElementChanged([this](WebView const& sender, IInspectable const&) {
-        try {
-          auto view = ApplicationView::GetForCurrentView();
-          if (sender.ContainsFullScreenElement()) {
-            if (!view.IsFullScreenMode()) {
-              view.TryEnterFullScreenMode();
-            }
-          } else if (view.IsFullScreenMode()) {
-            view.ExitFullScreenMode();
-          }
-        } catch (winrt::hresult_error const& error) {
-          log::Write(L"main: full screen failed " + std::wstring(error.message()));
-        } catch (...) {
-          log::Write(L"main: full screen failed");
+    try {
+      auto view = ApplicationView::GetForCurrentView();
+      if (sender.ContainsFullScreenElement()) {
+        if (!view.IsFullScreenMode()) {
+          view.TryEnterFullScreenMode();
         }
-      });
+      } else if (view.IsFullScreenMode()) {
+        view.ExitFullScreenMode();
+      }
+    } catch (winrt::hresult_error const& error) {
+      log::Write(L"main: full screen failed " + std::wstring(error.message()));
+    } catch (...) {
+      log::Write(L"main: full screen failed");
+    }
+  });
 
   web_.PermissionRequested([this](WebView const&, WebViewPermissionRequestedEventArgs const& args) {
-        auto request = args.PermissionRequest();
-        if (!request) {
-          return;
-        }
-        try {
-          request.Defer();
-        } catch (winrt::hresult_error const& error) {
-          log::Write(L"main: permission defer failed " + std::wstring(error.message()));
-          request.Deny();
-          return;
-        } catch (...) {
-          request.Deny();
-          return;
-        }
-        AskPermissionAsync(request);
-      });
+    auto request = args.PermissionRequest();
+    if (!request) {
+      return;
+    }
+    try {
+      request.Defer();
+    } catch (winrt::hresult_error const& error) {
+      log::Write(L"main: permission defer failed " + std::wstring(error.message()));
+      request.Deny();
+      return;
+    } catch (...) {
+      request.Deny();
+      return;
+    }
+    AskPermissionAsync(request);
+  });
 
   web_.LongRunningScriptDetected([this](WebView const&, WebViewLongRunningScriptDetectedEventArgs const& args) {
-        try {
-          const double elapsedMs = std::chrono::duration<double, std::milli>(args.ExecutionTime()).count();
-          if (elapsedMs < kLongScriptThresholdMs) {
-            return;
-          }
-          log::Write(L"main: long running script " + std::to_wstring(static_cast<long long>(elapsedMs)) + L"ms, stopping");
-          args.StopPageScriptExecution(true);
-          log::Write(L"main: stopped long running script");
-          ShowStatus(L"A long running script has been stopped.");
-        } catch (...) {
-          log::Write(L"main: long running script failed");
-        }
-      });
+    try {
+      const double elapsedMs = std::chrono::duration<double, std::milli>(args.ExecutionTime()).count();
+      if (elapsedMs < kLongScriptThresholdMs) {
+        return;
+      }
+      log::Write(L"main: long running script " + std::to_wstring(static_cast<long long>(elapsedMs)) + L"ms, stopping");
+      args.StopPageScriptExecution(true);
+      log::Write(L"main: stopped long running script");
+      ShowStatus(L"A long running script has been stopped.");
+    } catch (...) {
+      log::Write(L"main: long running script failed");
+    }
+  });
 
   web_.UnsafeContentWarningDisplaying([this](WebView const&, IInspectable const&) {
-        log::Write(L"main: unsafe content warning");
-        /*
-        ShowStatus(L"This page was reported as unsafe.");
-        */
-      });
+    log::Write(L"main: unsafe content warning");
+    /*
+    ShowStatus(L"This page was reported as unsafe.");
+    */
+  });
 
   web_.UnviewableContentIdentified([this](WebView const&, WebViewUnviewableContentIdentifiedEventArgs const& args) {
-        std::wstring mediaType;
-        try {
-          mediaType = std::wstring(args.MediaType());
-        } catch (...) {
-        }
-        auto uri = args.Uri();
-        std::wstring target;
-        if (uri) {
-          target = uri.AbsoluteUri();
-        }
-        log::Write(L"main: unviewable content " + mediaType + L" " + target);
-        progress_.Visibility(Visibility::Collapsed);
-        if (uri) {
-          DownloadContentAsync(target, mediaType);
-        }
-      });
+    std::wstring mediaType;
+    try {
+      mediaType = std::wstring(args.MediaType());
+    } catch (...) {
+    }
+    auto uri = args.Uri();
+    std::wstring target;
+    if (uri) {
+      target = uri.AbsoluteUri();
+    }
+    log::Write(L"main: unviewable content " + mediaType + L" " + target);
+    progress_.Visibility(Visibility::Collapsed);
+    if (uri) {
+      DownloadContentAsync(target, mediaType);
+    }
+  });
 
   if (ApiInformation::IsEventPresent(L"Windows.UI.Xaml.Controls.WebView", L"NewWindowRequested")) {
-    web_.NewWindowRequested(
-        [this](WebView const&, WebViewNewWindowRequestedEventArgs const& args) {
-          args.Handled(true);
-          if (auto uri = args.Uri()) {
-            log::Write(L"main: new window navigate to " + std::wstring(uri.AbsoluteUri()));
-            NavigateTo(uri.AbsoluteUri());
-          }
-        });
+    web_.NewWindowRequested([this](WebView const&, WebViewNewWindowRequestedEventArgs const& args) {
+      args.Handled(true);
+      if (auto uri = args.Uri()) {
+        log::Write(L"main: new window navigate to " + std::wstring(uri.AbsoluteUri()));
+        NavigateTo(uri.AbsoluteUri());
+      }
+    });
   }
 
   if (ApiInformation::IsEventPresent(L"Windows.UI.Xaml.Controls.WebView", L"UnsupportedUriSchemeIdentified")) {
-    web_.UnsupportedUriSchemeIdentified(
-        [this](WebView const&,
-               WebViewUnsupportedUriSchemeIdentifiedEventArgs const& args) {
-          args.Handled(true);
-          if (auto uri = args.Uri()) {
-            const winrt::hstring scheme = uri.SchemeName();
-            const std::wstring target = std::wstring(uri.AbsoluteUri());
-            if (scheme == L"intent") {
-              log::Write(L"main: ignoring intent uri scheme " + target);
-              return;
-            }
-            log::Write(L"main: unsupported uri scheme " + target);
-            LaunchExternal(uri);
-          }
-        });
+    web_.UnsupportedUriSchemeIdentified([this](WebView const&, WebViewUnsupportedUriSchemeIdentifiedEventArgs const& args) {
+      args.Handled(true);
+      if (auto uri = args.Uri()) {
+        const winrt::hstring scheme = uri.SchemeName();
+        const std::wstring target = std::wstring(uri.AbsoluteUri());
+        if (scheme == L"intent") {
+          log::Write(L"main: ignoring intent uri scheme " + target);
+          return;
+        }
+        log::Write(L"main: unsupported uri scheme " + target);
+        LaunchExternal(uri);
+      }
+    });
   }
 
 }
 
 void MainPage::WireSystemBack() {
   try {
-    SystemNavigationManager::GetForCurrentView().BackRequested(
-        [this](IInspectable const&, BackRequestedEventArgs const& args) {
-          args.Handled(HandleBack());
-        });
+    SystemNavigationManager::GetForCurrentView().BackRequested([this](IInspectable const&, BackRequestedEventArgs const& args) {
+      args.Handled(HandleBack());
+    });
   } catch (...) {
     log::Write(L"main: system back is unavailable");
   }

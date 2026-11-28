@@ -3,7 +3,8 @@
     xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
     xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
-    IgnorableNamespaces="uap mp">
+    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    IgnorableNamespaces="uap mp rescap">
 
   <Identity
       Name="EdgeMinus.Browser"
@@ -39,7 +40,7 @@
                  Executable="EdgeMinus.exe"
                  EntryPoint="EdgeMinus.App">
       <uap:VisualElements
-          DisplayName="EdgeMinus"
+          DisplayName="Edge Minus"
           Description="A lightweight web browser for Windows 10 Mobile"
           BackgroundColor="transparent"
           Square150x150Logo="Assets\Square150x150Logo.png"
@@ -73,5 +74,6 @@
   <Capabilities>
     <Capability Name="internetClient" />
     <Capability Name="privateNetworkClientServer" />
+    <rescap:Capability Name="broadFileSystemAccess" />
   </Capabilities>
 </Package>
